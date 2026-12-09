@@ -89,3 +89,31 @@ def test_delete_a_transaction(client):
 
     assert response.status_code == 204
     assert client.get("/api/transactions/1").status_code == 404
+
+
+def test_cors_allows_the_frontend_origin(client):
+    origin = "http://127.0.0.1:5500"
+
+    response = client.get("/api/accounts", headers={"Origin": origin})
+
+    assert response.headers["access-control-allow-origin"] == origin
+
+
+def test_cors_rejects_another_origin(client):
+    response = client.get("/api/accounts", headers={"Origin": "http://other.example"})
+
+    assert "access-control-allow-origin" not in response.headers
+
+
+def test_cors_preflight_for_post(client):
+    response = client.options(
+        "/api/transactions",
+        headers={
+            "Origin": "http://127.0.0.1:5500",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+
+    assert response.status_code == 200
+    assert "POST" in response.headers["access-control-allow-methods"]
